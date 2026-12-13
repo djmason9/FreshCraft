@@ -4,6 +4,8 @@
 
 Self-hosted bookkeeping for small businesses and makers. Track expenses (with receipts and recurring bills) and income, see profit & loss, and get plenty of charts. Optionally pull sales and fees from Etsy and Shopify. It runs on your own server and backs itself up to Backblaze B2 (or any rclone remote).
 
+**A free, self-hosted alternative to FreshBooks, with only the parts a small shop actually uses.** If you mostly use FreshBooks to log expenses, record sales and check your profit & loss, FreshCraft does that with the same familiar layout. It leaves out what you're paying for but not using: invoicing and client billing, time tracking, projects, estimates, proposals, payroll, team seats and the monthly subscription. Your books live on your server, not someone else's, and you can bring your FreshBooks history with you (see [Importing from FreshBooks](#importing-from-freshbooks)).
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png">
