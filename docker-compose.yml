@@ -1,0 +1,101 @@
+# FreshCraft: HTTPS (Caddy) + app + MongoDB (single-node replica set, auth ON) + scheduled encrypted backups.
+#   cp .env.example .env   # fill it in (see README → Quick start)
+#   docker compose up -d
+#
+# Only ports 80/443 (Caddy) are published. MongoDB is only reachable inside this compose
+# network, and only with a username and password.
+x-mongo-host: &mongo mongo:27017
+
+services:
+  app:
+    build: .
+    image: freshcraft:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MONGO_URL: mongodb://freshcraft_app:${MONGO_APP_PASSWORD:?set MONGO_APP_PASSWORD in .env}@mongo:27017/freshcraft?replicaSet=rs0&authSource=admin
+      ORIGIN: https://${DOMAIN:?set DOMAIN in .env}
+      # Trust Caddy's X-Forwarded-For (one hop) so login throttling sees real client addresses.
+      ADDRESS_HEADER: X-Forwarded-For
+      XFF_DEPTH: "1"
+      # Sized for a 1 GB server; raise both on bigger machines if you like.
+      NODE_OPTIONS: --max-old-space-size=${APP_MEMORY_MB:-256}
+    # No published port: only Caddy (HTTPS) can reach the app.
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  caddy:
+    # HTTPS front door: gets and renews a free Let's Encrypt certificate for DOMAIN.
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [app]
+
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    # Replica sets with auth need a shared keyfile; generate it once into the config volume.
+    entrypoint:
+      - bash
+      - -c
+      - |
+        set -e
+        KF=/data/configdb/keyfile
+        if [ ! -s "$$KF" ]; then head -c 756 /dev/urandom | base64 -w0 > "$$KF"; fi
+        chown mongodb:mongodb "$$KF"; chmod 400 "$$KF"
+        exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --keyFile "$$KF" --quiet --wiredTigerCacheSizeGB "$${MONGO_CACHE_GB:-0.25}"
+    environment:
+      MONGO_ADMIN_PASSWORD: ${MONGO_ADMIN_PASSWORD:?set MONGO_ADMIN_PASSWORD in .env}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?set MONGO_APP_PASSWORD in .env}
+      MONGO_BACKUP_PASSWORD: ${MONGO_BACKUP_PASSWORD:?set MONGO_BACKUP_PASSWORD in .env}
+      MONGO_RS_HOST: *mongo
+      # MongoDB's cache. FreshCraft's data is tiny; 0.25 GB suits a 1 GB server.
+      MONGO_CACHE_GB: ${MONGO_CACHE_GB:-0.25}
+    volumes:
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+      - ./docker/mongo-init.js:/mongo-init.js:ro
+    healthcheck:
+      # First boot: initiates the replica set and creates the admin/app/backup users.
+      # Afterwards: healthy once there's a primary and the admin password works.
+      test: ["CMD", "mongosh", "--quiet", "--norc", "mongodb://127.0.0.1:27017/?directConnection=true", "/mongo-init.js"]
+      interval: 10s
+      timeout: 30s
+      retries: 12
+      start_period: 20s
+
+  backup:
+    build: ./backup
+    image: freshcraft-backup:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Read-only backup account for dumps; the admin account is used only by restore.sh.
+      MONGO_URL: mongodb://freshcraft_backup:${MONGO_BACKUP_PASSWORD}@mongo:27017/freshcraft?replicaSet=rs0&authSource=admin
+      MONGO_ADMIN_URL: mongodb://freshcraft_admin:${MONGO_ADMIN_PASSWORD}@mongo:27017/admin?replicaSet=rs0&authSource=admin
+    volumes:
+      - backup-staging:/staging
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  caddy-data:
+  caddy-config:
+  mongo-data:
+  mongo-config:
+  backup-staging:

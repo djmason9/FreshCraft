@@ -1,0 +1,50 @@
+{
+  "name": "freshcraft",
+  "version": "0.1.0",
+  "description": "Open-source, self-hosted bookkeeping for small businesses: expenses, income, profit & loss, charts, Etsy & Shopify sync.",
+  "license": "MIT OR Apache-2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "dev:db": "tsx scripts/dev-db.ts",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "node build",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run",
+    "seed": "tsx scripts/seed.ts",
+		"export-data": "tsx scripts/export-data.ts"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-node": "^6.0.7",
+    "@sveltejs/kit": "^3.5.2",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@types/node": "^26.6.12",
+    "@types/papaparse": "^5.5.3",
+    "@types/qrcode": "^1.5.6",
+    "mongodb-memory-server": "^12.0.0",
+    "playwright": "^1.66.0",
+    "sharp": "^0.35.6",
+    "svelte": "^5.61.0",
+    "svelte-check": "^4.8.0",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@node-rs/argon2": "^2.2.2",
+    "echarts": "^6.1.0",
+    "mongodb": "^7.10.0",
+    "node-cron": "^4.6.0",
+    "papaparse": "^5.7.1",
+    "qrcode": "^1.5.4",
+    "simple-icons": "^16.41.0",
+    "zod": "^4.6.7"
+  },
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  }
+}

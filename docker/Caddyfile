@@ -1,0 +1,20 @@
+# Caddy obtains and renews the HTTPS certificates for $DOMAIN and www.$DOMAIN automatically,
+# and redirects every http:// request to https://.
+# Point the domain's DNS A/AAAA records (and www) at this server and open ports 80 + 443 first.
+{$DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 20MB
+	}
+	reverse_proxy app:3000
+	header {
+		-Server
+		# Tell browsers to only ever use HTTPS for this site (1 year).
+		Strict-Transport-Security "max-age=31536000"
+	}
+}
+
+# www.myfreshcraft.com → https://myfreshcraft.com
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}

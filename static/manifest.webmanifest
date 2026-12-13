@@ -1,0 +1,20 @@
+{
+	"name": "FreshCraft",
+	"short_name": "FreshCraft",
+	"description": "Self-hosted bookkeeping: expenses, income, profit & loss and charts.",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"orientation": "portrait",
+	"background_color": "#F5F7FA",
+	"theme_color": "#0B6FDE",
+	"icons": [
+		{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+		{ "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+		{ "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+	],
+	"shortcuts": [
+		{ "name": "New expense", "url": "/?go=expenses/new" },
+		{ "name": "Profit & Loss", "url": "/?go=reports/profit-loss" }
+	]
+}

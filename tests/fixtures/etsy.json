@@ -1,0 +1,18 @@
+{
+	"receipts": [
+		{ "receipt_id": 1001, "created_timestamp": 1796666400, "is_paid": true, "status": "Completed", "subtotal": { "amount": 2400, "divisor": 100, "currency_code": "USD" }, "total_shipping_cost": { "amount": 499, "divisor": 100, "currency_code": "USD" }, "total_tax_cost": { "amount": 210, "divisor": 100, "currency_code": "USD" } },
+		{ "receipt_id": 1002, "created_timestamp": 1796670000, "is_paid": true, "status": "Paid", "subtotal": { "amount": 1200, "divisor": 100, "currency_code": "USD" }, "total_shipping_cost": { "amount": 0, "divisor": 100, "currency_code": "USD" } },
+		{ "receipt_id": 1003, "created_timestamp": 1796670000, "is_paid": true, "status": "Canceled", "subtotal": { "amount": 9900, "divisor": 100, "currency_code": "USD" }, "total_shipping_cost": { "amount": 0, "divisor": 100, "currency_code": "USD" } }
+	],
+	"ledger": [
+		{ "entry_id": 1, "amount": 2899, "currency": "USD", "description": "Payment for order #1001", "ledger_type": "PAYMENT_GROSS", "reference_type": "receipt", "created_timestamp": 1796666400 },
+		{ "entry_id": 2, "amount": -189, "currency": "USD", "description": "Transaction fee: Sticker", "ledger_type": "transaction", "reference_type": "transaction", "created_timestamp": 1796666400 },
+		{ "entry_id": 3, "amount": -110, "currency": "USD", "description": "Processing fee", "ledger_type": "PAYMENT_PROCESSING_FEE", "reference_type": "payment", "created_timestamp": 1796666400 },
+		{ "entry_id": 4, "amount": -20, "currency": "USD", "description": "Listing fee", "ledger_type": "listing", "reference_type": "listing", "created_timestamp": 1796666400 },
+		{ "entry_id": 5, "amount": -431, "currency": "USD", "description": "USPS shipping label", "ledger_type": "shipping_labels", "reference_type": "shipping_label", "created_timestamp": 1796666400 },
+		{ "entry_id": 6, "amount": -250, "currency": "USD", "description": "Etsy Ads", "ledger_type": "PROLIST", "reference_type": "prolist", "created_timestamp": 1796666400 },
+		{ "entry_id": 7, "amount": -1200, "currency": "USD", "description": "Refund to buyer for order #1002", "ledger_type": "REFUND", "reference_type": "receipt", "created_timestamp": 1796670000 },
+		{ "entry_id": 8, "amount": -5000, "currency": "USD", "description": "Deposit to your bank", "ledger_type": "DISBURSE2", "reference_type": "disbursement", "created_timestamp": 1796670000 },
+		{ "entry_id": 9, "amount": -210, "currency": "USD", "description": "Sales tax paid by buyer", "ledger_type": "sales_tax", "reference_type": "receipt", "created_timestamp": 1796666400 }
+	]
+}

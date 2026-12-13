@@ -1,0 +1,12 @@
+node_modules
+build
+.svelte-kit
+.dev-db*
+data
+.env
+.env.*
+!.env.example
+docs/reference-screenshots
+test-results
+.git
+freshcraft-export*.tgz
