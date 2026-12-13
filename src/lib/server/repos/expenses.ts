@@ -143,12 +143,16 @@ export async function setArchived(businessId: ObjectId, ids: ObjectId[], archive
 	for (const d of await expenses.find({ businessId: bid, _id: { $in: ids } }, { projection: { merchant: 1, date: 1 } }).toArray()) await recheck(bid, d.merchant, d.date);
 }
 
-/** Same merchant + amount within 3 days, both manual: likely a duplicate. */
+/**
+ * Same merchant + amount within 3 days, both entered by you: likely a duplicate.
+ * Synced Etsy/Shopify rows are left out: each is a separate platform charge
+ * (ad spend is often the same amount day after day), so they aren't duplicates.
+ */
 export async function findPossibleDuplicates(businessId: ObjectId, since: string) {
 	const { expenses } = await collections();
 	const rows = await expenses
 		.aggregate<{ _id: { merchant: string; amountCents: number }; items: { id: ObjectId; date: string }[] }>([
-			{ $match: { businessId: tenant(businessId), archived: { $ne: true }, date: { $gte: since }, recurringId: null } },
+			{ $match: { businessId: tenant(businessId), archived: { $ne: true }, date: { $gte: since }, recurringId: null, origin: { $nin: ['etsy', 'shopify'] } } },
 			{ $group: { _id: { merchant: { $toLower: '$merchant' }, amountCents: '$amountCents' }, items: { $push: { id: '$_id', date: '$date' } } } },
 			{ $match: { 'items.1': { $exists: true } } }
 		])
