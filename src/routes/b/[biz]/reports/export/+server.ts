@@ -1,26 +1,13 @@
 import { error } from '@sveltejs/kit';
 import Papa from 'papaparse';
 import { requireBusiness } from '#lib/server/guard.ts';
-import { monthColumns, profitAndLoss, type PnlReport } from '#lib/server/reports/pnl.ts';
+import { monthColumns, profitAndLoss } from '#lib/server/reports/pnl.ts';
+import { pnlCsvRows } from '#lib/server/reports/pnlCsv.ts';
 import { expenseReport } from '#lib/server/reports/expenseReport.ts';
 import { categoryCatalog, expandCategory } from '#lib/server/catalog.ts';
 import { isISODate, todayISO, yearPeriod } from '#lib/dates.ts';
 
 const d = (c: number) => (c / 100).toFixed(2);
-
-function pnlRows(r: PnlReport) {
-	const out: string[][] = [['Account', ...r.columns.map((c) => c.label)]];
-	const sec = (label: string, s: PnlReport['income']) => {
-		out.push([label, ...s.totals.map(d)]);
-		for (const row of s.rows) out.push([(row.depth ? '    ' : '  ') + row.name, ...row.values.map(d)]);
-	};
-	sec('Income', r.income);
-	sec('Cost of Goods Sold', r.cogs);
-	out.push(['Gross Profit', ...r.grossProfit.map(d)]);
-	sec('Expenses', r.expenses);
-	out.push(['Net Profit', ...r.netProfit.map(d)]);
-	return out;
-}
 
 export async function GET({ locals, params, url }) {
 	const { bid, business } = await requireBusiness(locals, params.biz);
@@ -36,7 +23,7 @@ export async function GET({ locals, params, url }) {
 				: view === 'compare'
 					? await profitAndLoss(bid, [yearPeriod(year), yearPeriod(year - 1)], null)
 					: await profitAndLoss(bid, [{ ...yearPeriod(year), label: 'Total' }], null);
-		rows = pnlRows(r);
+		rows = pnlCsvRows(r, business.reportName, business.currency);
 		name = `profit-and-loss-${year}${type === 'pnl-monthly' ? '-monthly' : ''}`;
 	} else if (type === 'expenses') {
 		const from = isISODate(url.searchParams.get('from') ?? '') ? url.searchParams.get('from')! : `${year}-01-01`;

@@ -85,3 +85,40 @@ describe('merchant suggestions', async () => {
 		expect(rankMerchants(all, 'zzz')).toEqual([]);
 	});
 });
+
+describe('pnlCsvRows (FreshBooks layout)', () => {
+	const cols = [
+		{ from: '2026-01-01', to: '2026-01-31', label: 'Jan' },
+		{ from: '2026-02-01', to: '2026-02-28', label: 'Feb' },
+		{ from: '2026-01-01', to: '2026-12-31', label: 'Year Total' }
+	];
+	const row = (id: string, name: string, depth: 0 | 1, values: number[]) => ({ id, name, icon: '', color: '', depth, values, total: values[2] });
+	const report = {
+		columns: cols,
+		income: { rows: [row('s', 'Sales', 0, [10000, 20000, 30000]), row('s1', 'Other Income', 1, [10000, 20000, 30000])], totals: [10000, 20000, 30000], total: 30000 },
+		cogs: { rows: [], totals: [0, 0, 0], total: 0 },
+		expenses: {
+			rows: [row('a', 'Advertising', 0, [1000, 0, 1000]), row('o', 'Other Expenses', 0, [500, 500, 1000]), row('o1', 'Storage', 1, [500, 500, 1000])],
+			totals: [1500, 500, 2000],
+			total: 2000
+		},
+		grossProfit: [10000, 20000, 30000],
+		netProfit: [8500, 19500, 28000],
+		totalIndex: 2
+	};
+	it('matches the FreshBooks export rows', async () => {
+		const { pnlCsvRows } = await import('../src/lib/server/reports/pnlCsv');
+		expect(pnlCsvRows(report, 'Jane Doe', 'USD')).toEqual([
+			['Jane Doe', '', '2026-01-01', '2026-02-01', 'Total'],
+			['Income (USD)'],
+			['Sales', 'Other Income', '100.00', '200.00', '300.00'],
+			['Gross Profit', '', '100.00', '200.00', '300.00'],
+			['Gross Margin', '', '100.00', '100.00', '100.00'],
+			['Less Expenses'],
+			['Advertising', 'Advertising (general)', '10.00', '0.00', '10.00'],
+			['Other Expenses', 'Storage', '5.00', '5.00', '10.00'],
+			['Total Expenses', '', '15.00', '5.00', '20.00'],
+			['Net Profit (USD)', '', '85.00', '195.00', '280.00']
+		]);
+	});
+});

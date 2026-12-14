@@ -11,6 +11,7 @@
 	const cur = $derived(data.business.currency);
 	const tabs = $derived([
 		{ v: 'year', label: data.year === new Date().getFullYear() ? 'This Year' : String(data.year) },
+		{ v: 'month', label: 'By Month' },
 		{ v: 'quarter', label: 'Last Quarter' },
 		{ v: 'compare', label: `${data.year} vs ${data.year - 1}` },
 		{ v: 'percent', label: '% of Income' }
@@ -26,7 +27,13 @@
 			{ ...lineSeries('Net profit', data.chart.net, t.net, t.surface), showSymbol: true }
 		]
 	});
-	const exportHref = $derived(`/b/${data.business.slug}/reports/export?type=pnl&view=${data.view}&year=${data.year}`);
+	const exportHref = $derived(
+		data.view === 'month'
+			? `/b/${data.business.slug}/reports/export?type=pnl-monthly&year=${data.year}`
+			: `/b/${data.business.slug}/reports/export?type=pnl&view=${data.view}&year=${data.year}`
+	);
+	/** Summary tiles show the Total column when there is one (By Month, Last Quarter), else the first column. */
+	const at = $derived(data.report.totalIndex >= 0 ? data.report.totalIndex : 0);
 </script>
 
 <svelte:head><title>Profit and Loss · {data.business.name}</title></svelte:head>
@@ -62,9 +69,9 @@
 	</div>
 
 	<div class="summary">
-		<div><span class="muted small">Income</span><b>{money(data.report.income.totals[0], cur)}</b></div>
-		<div><span class="muted small">Expenses</span><b>{money(data.report.expenses.totals[0], cur)}</b></div>
-		<div><span class="muted small">Net profit</span><b class:pos={data.report.netProfit[0] >= 0} class:neg={data.report.netProfit[0] < 0}>{money(data.report.netProfit[0], cur)}</b></div>
+		<div><span class="muted small">Income</span><b>{money(data.report.income.totals[at], cur)}</b></div>
+		<div><span class="muted small">Expenses</span><b>{money(data.report.expenses.totals[at], cur)}</b></div>
+		<div><span class="muted small">Net profit</span><b class:pos={data.report.netProfit[at] >= 0} class:neg={data.report.netProfit[at] < 0}>{money(data.report.netProfit[at], cur)}</b></div>
 	</div>
 
 	<div class="no-print" style="margin:0 -1rem 1rem">
@@ -81,7 +88,11 @@
 		/>
 	</div>
 
-	<PnlTable report={data.report} currency={cur} percentOfIncome={data.view === 'percent'} changeColumn={data.view === 'compare'} />
+	{#if data.view === 'month'}
+		<PnlTable report={data.report} currency={cur} mode="grid" trailingTotal hideEmpty lastMonth={data.lastMonth} />
+	{:else}
+		<PnlTable report={data.report} currency={cur} percentOfIncome={data.view === 'percent'} changeColumn={data.view === 'compare'} />
+	{/if}
 </div>
 
 <style>
