@@ -39,6 +39,7 @@ export const ICONS: Record<string, string> = {
 	bolt: 'M13 2L4 14h7l-1 8 9-12h-7z',
 	tag: 'M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01',
 	menu: 'M3 6h18M3 12h18M3 18h18',
+	copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
 	download: 'M12 4v12M7 11l5 5 5-5M4 20h16',
 	print: 'M7 9V3h10v6M7 17H4v-8h16v8h-3M7 14h10v7H7z',
 	refresh: 'M20 11a8 8 0 0 0-14.5-4.5L3 9M3 3v6h6M4 13a8 8 0 0 0 14.5 4.5L21 15M21 21v-6h-6',

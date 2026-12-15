@@ -13,9 +13,12 @@
 		<h1>Edit Expense</h1>
 	</div>
 	{#if !synced}
-		<form method="POST" action="?/delete" class="actions">
-			<button class="btn btn-danger" onclick={(e) => { if (!confirm('Delete this expense?')) e.preventDefault(); }}><Icon name="trash" size={16} /> Delete</button>
-		</form>
+		<div class="actions">
+			<a class="btn btn-ghost" href="/b/{data.business.slug}/expenses/new?from={data.id}"><Icon name="copy" size={16} /> Duplicate</a>
+			<form method="POST" action="?/delete">
+				<button class="btn btn-danger" onclick={(e) => { if (!confirm('Delete this expense?')) e.preventDefault(); }}><Icon name="trash" size={16} /> Delete</button>
+			</form>
+		</div>
 	{/if}
 </div>
 {#if synced}
@@ -28,7 +31,8 @@
 	receiptUrl={data.receiptUrl}
 	receiptIsPdf={data.receiptIsPdf}
 	recurringLabel={data.recurringLabel}
-	showRecurring={!!data.recurringLabel}
+	recurringHref="/b/{data.business.slug}/expenses/recurring"
+	showRecurring={!synced}
 	readOnly={synced}
 	error={form?.error ?? ''}
 	cancelHref="/b/{data.business.slug}/expenses"

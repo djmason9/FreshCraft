@@ -1,11 +1,11 @@
 import { fail } from '@sveltejs/kit';
 import { requireBusiness } from '#lib/server/guard.ts';
-import { deleteRecurring, FREQUENCIES, listRecurring, runDueRecurring, updateRecurring } from '#lib/server/recurring.ts';
+import { backdateRecurring, deleteRecurring, FREQUENCIES, listRecurring, runDueRecurring, updateRecurring } from '#lib/server/recurring.ts';
 import { categoryCatalog } from '#lib/server/catalog.ts';
 import { ObjectId } from '#lib/server/db.ts';
 import { plain } from '#lib/serialize.ts';
 import { toCents } from '#lib/money.ts';
-import { todayISO } from '#lib/dates.ts';
+import { isISODate, todayISO } from '#lib/dates.ts';
 
 export async function load({ locals, params }) {
 	const { bid } = await requireBusiness(locals, params.biz);
@@ -34,7 +34,12 @@ export const actions = {
 		try {
 			const freq = String(f.get('frequency'));
 			if (!FREQUENCIES.some((x) => x.value === freq)) throw new Error('Pick a frequency');
+			const start = String(f.get('startDate') ?? '');
+			if (start && !isISODate(start)) throw new Error('Invalid start date');
 			await updateRecurring(bid, id, { amountCents: toCents(String(f.get('amount'))), frequency: freq as never, endDate: String(f.get('endDate') || '') || null });
+			// An earlier start adds the missed occurrences; nothing already posted is changed or removed.
+			const r = start ? await backdateRecurring(bid, id, start) : { created: 0, skipped: 0 };
+			return { added: r.created, skipped: r.skipped };
 		} catch (e) {
 			return fail(400, { error: (e as Error).message });
 		}

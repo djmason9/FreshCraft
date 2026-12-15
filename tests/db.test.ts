@@ -7,7 +7,7 @@ import { createBusiness } from '../src/lib/server/repos/businesses';
 import { detectKind, importExpenses, importIncome, parseExpensesCsv, parseIncomeCsv } from '../src/lib/server/import/freshbooks';
 import { monthColumns, profitAndLoss } from '../src/lib/server/reports/pnl';
 import { listExpenses, createExpense } from '../src/lib/server/repos/expenses';
-import { createRecurringFromExpense, runDueRecurring } from '../src/lib/server/recurring';
+import { backdateRecurring, createRecurringFromExpense, listRecurring, parseRecurringForm, runDueRecurring, startRecurring } from '../src/lib/server/recurring';
 import { resolveCategory } from '../src/lib/server/repos/categories';
 import { yearPeriod } from '../src/lib/dates';
 
@@ -51,6 +51,64 @@ describe('recurring', () => {
 		expect(await runDueRecurring('2026-04-30', b._id)).toBe(0);
 		const dates = (await listExpenses(b._id, {})).rows.map((r) => r.date).sort();
 		expect(dates).toEqual(['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30']);
+	});
+
+	const setup = async (email: string) => {
+		const u = await createUser(email, 'R', 'password123');
+		const b = await createBusiness(u._id, { name: email });
+		const cat = (await resolveCategory(b._id, 'expense', 'Other Expenses', 'Computer')).toHexString();
+		const add = (date: string, amountCents = 2179, merchant = 'Software Co') =>
+			createExpense(b._id, { date, merchant, categoryId: cat, description: '', client: '', amountCents, taxes: [], currency: 'USD' });
+		const dates = async () => (await listExpenses(b._id, {}, 1, 500)).rows.map((r) => r.date).sort();
+		return { bid: b._id, add, dates };
+	};
+	const input = (startDate: string | null = null, endDate: string | null = null) => ({ frequency: 'monthly' as const, startDate, endDate });
+
+	it('backdates an existing schedule, skipping charges already entered', async () => {
+		const { bid, add, dates } = await setup('back@example.com');
+		await add('2026-09-17', 545); // different amount: not the same charge
+		await add('2026-03-14', 2179, 'SOFTWARE CO'); // the March charge, entered by hand
+		const r = await createRecurringFromExpense(bid, await add('2026-12-15'), 'monthly', null);
+		expect(await backdateRecurring(bid, r._id, '2025-09-01')).toEqual({ created: 14, skipped: 1 });
+		const d = await dates();
+		expect(d).toHaveLength(17);
+		expect(d[0]).toBe('2025-09-15');
+		expect(d).not.toContain('2026-03-15');
+		expect(await backdateRecurring(bid, r._id, '2025-09-01')).toEqual({ created: 0, skipped: 0 });
+		expect(await backdateRecurring(bid, r._id, '2026-06-01')).toEqual({ created: 0, skipped: 0 });
+		expect(await runDueRecurring('2026-12-15', bid)).toBe(0);
+		expect((await listRecurring(bid))[0]).toMatchObject({ startDate: '2025-09-15', nextRunDate: '2027-01-15', active: true });
+	});
+
+	it('fills from a start date up to today when the schedule is created', async () => {
+		const a = await setup('fill@example.com');
+		expect(await startRecurring(a.bid, await a.add('2026-10-31'), input('2026-08-31'), '2026-12-15')).toEqual({ created: 3, skipped: 0 });
+		expect(await a.dates()).toEqual(['2026-08-31', '2026-09-30', '2026-10-31', '2026-11-30']);
+		expect((await listRecurring(a.bid))[0].nextRunDate).toBe('2026-12-31');
+		const b = await setup('ended@example.com');
+		await startRecurring(b.bid, await b.add('2026-01-10'), input(null, '2026-03-20'), '2026-12-15');
+		expect(await b.dates()).toEqual(['2026-01-10', '2026-02-10', '2026-03-10']);
+		expect((await listRecurring(b.bid))[0].active).toBe(false);
+	});
+
+	it("can't backdate another business's schedule", async () => {
+		const a = await setup('own1@example.com');
+		const b = await setup('own2@example.com');
+		const r = await createRecurringFromExpense(a.bid, await a.add('2026-12-15'), 'monthly', null);
+		await expect(backdateRecurring(b.bid, r._id, '2025-09-15')).rejects.toThrow(/not found/);
+		expect(await a.dates()).toHaveLength(1);
+	});
+
+	it('rejects bad start dates before saving', () => {
+		const form = (startDate: string, frequency = 'monthly') => {
+			const f = new FormData();
+			for (const [k, v] of Object.entries({ recurring: '1', frequency, startDate })) f.set(k, v);
+			return parseRecurringForm(f, '2026-12-15', '2026-12-15');
+		};
+		expect(form('2025-09-15').ok).toBe(true);
+		expect(form('').ok).toBe(true);
+		expect(form('2026-12-16').ok).toBe(false);
+		expect(form('0205-09-15', 'weekly').ok).toBe(false);
 	});
 });
 

@@ -87,6 +87,9 @@
 				<button class="btn btn-danger" style="min-height:34px" onclick={(e) => { if (!confirm(`Delete ${selectedIds.length} expense(s)? This can't be undone.`)) e.preventDefault(); }}>
 					<Icon name="trash" size={16} /> Delete
 				</button>
+				{#if selectedIds.length === 1}
+					<a class="btn btn-ghost" style="min-height:34px" href="{base}/expenses/new?from={selectedIds[0]}"><Icon name="copy" size={16} /> Duplicate</a>
+				{/if}
 			{:else}
 				<span class="cols"><span>Merchant / Category</span><span>Date / Source</span><span>Description</span><span>Amount</span></span>
 			{/if}

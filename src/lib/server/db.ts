@@ -1,3 +1,4 @@
+import type { Frequency } from '../recurrence';
 import { MongoClient, ObjectId, type Binary, type Collection, type Db } from 'mongodb';
 import { config } from './config';
 
@@ -126,7 +127,7 @@ export interface Income {
 	updatedAt: Date;
 }
 
-export type Frequency = 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'yearly';
+export type { Frequency };
 
 export interface Recurring {
 	_id: ObjectId;

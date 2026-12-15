@@ -6,7 +6,8 @@ import { parseExpenseForm } from '#lib/server/forms.ts';
 import { audit } from '#lib/server/repos/businesses.ts';
 import { collections, ObjectId } from '#lib/server/db.ts';
 import { amount } from '#lib/money.ts';
-import { FREQUENCIES } from '#lib/server/recurring.ts';
+import { todayISO } from '#lib/dates.ts';
+import { FREQUENCIES, parseRecurringForm, startRecurring } from '#lib/server/recurring.ts';
 
 async function find(bid: ObjectId, id: string) {
 	if (!ObjectId.isValid(id)) error(404, 'Expense not found');
@@ -62,6 +63,9 @@ export const actions = {
 		const f = await request.formData();
 		const parsed = parseExpenseForm(f, business.currency);
 		if (!parsed.ok) return fail(400, { error: parsed.error });
+		// An expense that already belongs to a schedule is managed on the Recurring page.
+		const rec = e.recurringId ? null : parseRecurringForm(f, parsed.data.date, todayISO());
+		if (rec && !rec.ok) return fail(400, { error: rec.error });
 		let receiptFileId: ObjectId | null | undefined = undefined;
 		const file = f.get('receipt');
 		try {
@@ -72,6 +76,7 @@ export const actions = {
 			return fail(400, { error: (err as Error).message });
 		}
 		if (receiptFileId !== undefined && e.receiptFileId) await deleteReceipt(bid, e.receiptFileId).catch(() => {});
+		if (rec?.data) await startRecurring(bid, await find(bid, params.id), rec.data, todayISO());
 		await audit(bid, user._id, 'update', 'expense', e._id);
 		redirect(303, `/b/${params.biz}/expenses`);
 	},

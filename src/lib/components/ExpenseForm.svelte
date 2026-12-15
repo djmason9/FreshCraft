@@ -5,6 +5,8 @@
 	import MerchantInput from './MerchantInput.svelte';
 	import type { MerchantOption } from '#lib/merchants.ts';
 	import { money, toCents } from '#lib/money.ts';
+	import { todayISO } from '#lib/dates.ts';
+	import { backfillText, type Frequency } from '#lib/recurrence.ts';
 
 	type Tree = { _id: string; name: string; icon: string; color: string; children: { _id: string; name: string }[] }[];
 	type Values = {
@@ -24,6 +26,7 @@
 		receiptUrl = null,
 		receiptIsPdf = false,
 		recurringLabel = null,
+		recurringHref = '',
 		error = '',
 		cancelHref,
 		readOnly = false,
@@ -35,6 +38,7 @@
 		receiptUrl?: string | null;
 		receiptIsPdf?: boolean;
 		recurringLabel?: string | null;
+		recurringHref?: string;
 		error?: string;
 		cancelHref: string;
 		readOnly?: boolean;
@@ -50,7 +54,10 @@
 	let client = $state(init.client);
 	let currency = $state(init.currency);
 	let recurring = $state(false);
-	let frequency = $state('monthly');
+	let frequency = $state<Frequency>('monthly');
+	let date = $state(init.date);
+	let startDate = $state('');
+	let endDate = $state('');
 	let panel = $state<'' | 'client' | 'recurring' | 'currency'>('');
 	let preview = $state<string | null>(null);
 	let previewPdf = $state((() => receiptIsPdf)());
@@ -127,7 +134,7 @@
 			<div class="top">
 				<div class="fields">
 					<CategoryPicker {tree} bind:value={categoryId} />
-					<input class="date" type="date" name="date" value={values.date} required aria-label="Date" />
+					<input class="date" type="date" name="date" bind:value={date} required aria-label="Date" />
 					<div class="merchant-wrap" onfocusout={onMerchant}>
 						<MerchantInput
 							class="merchant"
@@ -218,7 +225,7 @@
 				</button>
 				<div class="panel stack" class:open={panel === 'recurring'}>
 					{#if recurringLabel}
-						<p class="small muted" style="margin:0">This expense belongs to a recurring schedule. Manage it under Recurring Expenses.</p>
+						<p class="small muted" style="margin:0">This expense belongs to a recurring schedule. {#if recurringHref}<a href={recurringHref}>Change its start date, amount or frequency</a>.{:else}Manage it under Recurring Expenses.{/if}</p>
 					{:else}
 						<label class="row"><input type="checkbox" name="recurring" value="1" bind:checked={recurring} /> Repeat this expense</label>
 						<label class="field"
@@ -231,7 +238,11 @@
 								<option value="yearly">Every year</option>
 							</select>
 						</label>
-						<label class="field">Stop after (optional)<input type="date" name="endDate" /></label>
+						<label class="field">Start date (optional)<input type="date" name="startDate" bind:value={startDate} max={date} /></label>
+						<label class="field">Stop after (optional)<input type="date" name="endDate" bind:value={endDate} /></label>
+						{#if recurring && date}
+							<p class="small muted" style="margin:0" aria-live="polite">{backfillText(frequency, date, startDate || date, todayISO(), endDate)}</p>
+						{/if}
 					{/if}
 				</div>
 			</div>
