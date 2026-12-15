@@ -88,7 +88,7 @@ describe('sync engine', () => {
 
 describe('never double-counts what is already in the books', () => {
 	// A typical migrated set of books: FreshBooks month-end Etsy totals through Nov 30, plus a monthly
-	// $10.78 Etsy subscription as its own expense (manual on Dec 7, then a recurring copy).
+	// $12.50 Etsy subscription as its own expense (manual on Dec 7, then a recurring copy).
 	const tx = (id: string, kind: ExternalTx['kind'], date: string, amountCents: number): ExternalTx => ({
 		externalId: id, kind, date, amountCents, currency: 'USD', label: id, raw: {}
 	});
@@ -104,8 +104,8 @@ describe('never double-counts what is already in the books', () => {
 		const subs = await resolveCategory(b._id, 'expense', 'Other Expenses', 'Subscriptions/Dues/Memberships');
 		const sales = await resolveCategory(b._id, 'income', 'Sales', 'Online Sales');
 		const base = { client: '', taxes: [], currency: 'USD', description: '' };
-		await createExpense(b._id, { ...base, date: '2026-11-30', merchant: 'Etsy', categoryId: fees.toHexString(), amountCents: 33708 }, { origin: 'import' });
-		await createExpense(b._id, { ...base, date: '2026-12-07', merchant: 'Etsy', categoryId: subs.toHexString(), amountCents: 1078 }, { origin: 'import' });
+		await createExpense(b._id, { ...base, date: '2026-11-30', merchant: 'Etsy', categoryId: fees.toHexString(), amountCents: 31000 }, { origin: 'import' });
+		await createExpense(b._id, { ...base, date: '2026-12-07', merchant: 'Etsy', categoryId: subs.toHexString(), amountCents: 1250 }, { origin: 'import' });
 		await createIncome(b._id, { date: '2026-11-30', payer: 'Online Sales', categoryId: sales.toHexString(), description: '', amountCents: 150000, currency: 'USD' });
 		return { b, subs, base };
 	}
@@ -132,11 +132,11 @@ describe('never double-counts what is already in the books', () => {
 		const fake = client([
 			tx('r1', 'sales', '2026-12-07', 2899),
 			tx('l1', 'fees', '2026-12-07', 189),
-			tx('l2', 'subscription', '2026-12-07', 1078) // same charge as the manual $10.78
+			tx('l2', 'subscription', '2026-12-07', 1250) // same charge as the manual $12.50
 		]);
 		await syncIntegration(integ._id, { client: fake });
 		await syncIntegration(integ._id, { client: fake }); // re-sync is idempotent
-		expect(await totals(b._id, '2026-12-07')).toMatchObject({ exp: 1078 + 189, inc: 2899 });
+		expect(await totals(b._id, '2026-12-07')).toMatchObject({ exp: 1250 + 189, inc: 2899 });
 	});
 
 	it('works in either order: a recurring copy created after the sync removes the synced one', async () => {
@@ -144,11 +144,11 @@ describe('never double-counts what is already in the books', () => {
 		const { b, subs, base } = await setup();
 		const integ = await createIntegration(b._id, { provider: 'etsy', shopId: `s-${Math.random()}`, shopName: 'Shop', credentials: {}, syncFrom: '2026-12-01' });
 		// January: the sync sees the subscription before the recurring expense exists…
-		await syncIntegration(integ._id, { client: client([tx('l9', 'subscription', '2027-01-07', 1078)]) });
-		expect((await totals(b._id, '2027-01-07')).exp).toBe(1078);
+		await syncIntegration(integ._id, { client: client([tx('l9', 'subscription', '2027-01-07', 1250)]) });
+		expect((await totals(b._id, '2027-01-07')).exp).toBe(1250);
 		// …then the recurring expense is created: still counted once.
-		await createExpense(b._id, { ...base, date: '2027-01-07', merchant: 'Etsy', categoryId: subs.toHexString(), amountCents: 1078 }, { origin: 'recurring' });
-		expect(await totals(b._id, '2027-01-07')).toMatchObject({ exp: 1078, expRows: 1 });
+		await createExpense(b._id, { ...base, date: '2027-01-07', merchant: 'Etsy', categoryId: subs.toHexString(), amountCents: 1250 }, { origin: 'recurring' });
+		expect(await totals(b._id, '2027-01-07')).toMatchObject({ exp: 1250, expRows: 1 });
 	});
 
 	it('a later FreshBooks import skips rows the sync already covers', async () => {
@@ -159,7 +159,7 @@ describe('never double-counts what is already in the books', () => {
 		const r = await importExpenses(b._id, [
 			{ ...row, date: '2026-12-31', merchant: 'Etsy', amountCents: 30000 },
 			{ ...row, date: '2026-12-31', merchant: 'Google Ads', parent: 'Advertising', sub: 'Advertising (general)', amountCents: 5000 },
-			{ ...row, date: '2026-10-31', merchant: 'Etsy', amountCents: 25420 }
+			{ ...row, date: '2026-10-31', merchant: 'Etsy', amountCents: 28000 }
 		]);
 		expect(r).toMatchObject({ inserted: 2, skippedSynced: 1 });
 		const ri = await importIncome(b._id, [

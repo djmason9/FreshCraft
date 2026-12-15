@@ -142,7 +142,7 @@ export function parseIncomeCsv(text: string): ParseResult<ParsedIncome> {
 
 /**
  * Stable per-row hash so re-importing the same file skips rows already imported.
- * Identical rows within one file (e.g. two $42.55 samples on the same day) get an
+ * Identical rows within one file (e.g. two $10.00 samples on the same day) get an
  * occurrence counter so both are kept.
  */
 function hashRows<T>(rows: T[], keyOf: (r: T) => string, prefix: string) {
