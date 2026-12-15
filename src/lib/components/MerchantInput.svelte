@@ -23,18 +23,26 @@
 	const uid = $props.id();
 	let open = $state(false);
 	let active = $state(-1);
+	let root: HTMLDivElement;
+	/** A finger or mouse button is down on the list. Phones can blur the input before the tap's click arrives. */
+	let pressing = false;
 	const matches = $derived(rankMerchants(options, value));
 	const exact = $derived(options.some((o) => o.name.toLowerCase() === value.trim().toLowerCase()));
 	// Hide the list once what's typed is exactly the only suggestion.
 	const show = $derived(open && matches.length > 0 && !(matches.length === 1 && exact));
 
-	function pick(o: MerchantOption) {
-		value = o.name;
+	function close() {
 		open = false;
 		active = -1;
+	}
+	function pick(o: MerchantOption) {
+		value = o.name;
+		pressing = false;
+		close();
 		onpick(o);
 	}
 	function onkeydown(e: KeyboardEvent) {
+		pressing = false;
 		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 			e.preventDefault();
 			if (!open) open = true;
@@ -46,8 +54,7 @@
 			pick(matches[active]);
 		} else if (e.key === 'Escape' && show) {
 			e.preventDefault();
-			open = false;
-			active = -1;
+			close();
 		}
 	}
 	function parts(text: string) {
@@ -58,7 +65,15 @@
 	const when = (d: string | null) => (d ? `${d.slice(5, 7)}/${d.slice(8, 10)}/${d.slice(0, 4)}` : '');
 </script>
 
-<div class="combo">
+<svelte:window
+	onpointerdown={(e) => {
+		pressing = false;
+		// After a press on the list the input may no longer have focus, so blur can't be relied on to close it.
+		if (open && !root.contains(e.target as Node)) close();
+	}}
+/>
+
+<div class="combo" bind:this={root}>
 	<input
 		class={cls}
 		{name}
@@ -80,13 +95,24 @@
 		}}
 		onfocus={() => (open = true)}
 		onblur={() => {
-			open = false;
-			active = -1;
+			if (!pressing) close();
 		}}
 		{onkeydown}
 	/>
 	{#if show}
-		<ul class="list card" id="{uid}-list" role="listbox" aria-label="Merchant suggestions">
+		<!-- mousedown (not pointerdown) is the event whose default moves focus, for taps as well as clicks. -->
+		<ul
+			class="list card"
+			id="{uid}-list"
+			role="listbox"
+			tabindex="-1"
+			aria-label="Merchant suggestions"
+			onpointerdowncapture={(e) => {
+				e.stopPropagation(); // keep the window handler from clearing `pressing`
+				pressing = true;
+			}}
+			onmousedown={(e) => e.preventDefault()}
+		>
 			{#if !value.trim()}<li class="head" role="presentation">Recent</li>{/if}
 			{#each matches as o, i (o.name)}
 				{@const [a, b, c] = parts(o.name)}
@@ -97,9 +123,10 @@
 					role="option"
 					aria-selected={i === active}
 					class:active={i === active}
-					onpointerdown={(e) => e.preventDefault()}
 					onclick={() => pick(o)}
-					onpointermove={() => (active = i)}
+					onpointermove={(e) => {
+						if (e.pointerType === 'mouse') active = i;
+					}}
 				>
 					<span class="nm">{a}<mark>{b}</mark>{c}</span>
 					<span class="meta">
