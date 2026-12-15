@@ -17,14 +17,13 @@ export async function GET({ locals, params, url }) {
 	let name: string;
 	if (type === 'pnl-monthly' || type === 'pnl') {
 		const view = url.searchParams.get('view');
-		const r =
-			type === 'pnl-monthly'
-				? await profitAndLoss(bid, monthColumns(year), { ...yearPeriod(year), label: 'Year Total' })
-				: view === 'compare'
-					? await profitAndLoss(bid, [yearPeriod(year), yearPeriod(year - 1)], null)
-					: await profitAndLoss(bid, [{ ...yearPeriod(year), label: 'Total' }], null);
+		// Like FreshBooks' export: every month of the year plus a Total. Only "this year vs last" keeps its two year columns.
+		const compare = type === 'pnl' && view === 'compare';
+		const r = compare
+			? await profitAndLoss(bid, [yearPeriod(year), yearPeriod(year - 1)], null)
+			: await profitAndLoss(bid, monthColumns(year), { ...yearPeriod(year), label: 'Total' });
 		rows = pnlCsvRows(r, business.reportName, business.currency);
-		name = `profit-and-loss-${year}${type === 'pnl-monthly' ? '-monthly' : ''}`;
+		name = `profit-and-loss-${year}${compare ? `-vs-${year - 1}` : ''}`;
 	} else if (type === 'expenses') {
 		const from = isISODate(url.searchParams.get('from') ?? '') ? url.searchParams.get('from')! : `${year}-01-01`;
 		const to = isISODate(url.searchParams.get('to') ?? '') ? url.searchParams.get('to')! : `${year}-12-31`;
